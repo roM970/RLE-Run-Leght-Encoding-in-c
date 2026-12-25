@@ -1,0 +1,45 @@
+1. Nem fordul clang-al, hiányzik az stdbool.h includeja.
+
+2. Azonnal crashel paraméter nélkül:
+$ gcc *.c -fsanitize=address,undefined -o prog_asan_g -g
+$ ./prog_asan_g 
+main.c:10:36: runtime error: null pointer passed as argument 1, which is declared to never be null
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==186219==ERROR: AddressSanitizer: SEGV on unknown address 0x000000000000 (pc 0x7f15c29b26f6 bp 0x7fffa39a8630 sp 0x7fffa39a7d38 T0)
+
+2. Szivárog a memória ha minden jól sikerül:
+$ printf "AAAAABBBCC" > input.txt
+$ ./prog_asan_g input.txt 
+input.txtsuccessfully archived
+file is valid
+original and compacted is the same
+compating rate: 318.181818 
+
+=================================================================
+==186321==ERROR: LeakSanitizer: detected memory leaks
+
+3. Warningokat kapok fordításkor:
+$ gcc *.c -Wall -Wextra -W -pedantic
+beolvas.c: In function ‘beolvas’:
+beolvas.c:52:17: warning: pointer ‘f’ may be used after ‘fclose’ [-Wuse-after-free=]
+   52 |                 fclose(f);
+      |                 ^~~~~~~~~
+beolvas.c:38:5: note: call to ‘fclose’ here
+   38 |     fclose(f);
+      |     ^~~~~~~~~
+beolvas.c: In function ‘beolvas2’:
+beolvas.c:118:17: warning: pointer ‘f’ may be used after ‘fclose’ [-Wuse-after-free=]
+  118 |                 fclose(f);
+      |                 ^~~~~~~~~
+beolvas.c:104:5: note: call to ‘fclose’ here
+  104 |     fclose(f);
+      |     ^~~~~~~~~
+
+4.  Miért van egy beolvas és egy beolvas2 függvény, ami szinte egymás másolatai? Ez így nagyon igénytelen, ráadásul helytelen is, mert 888-al jelzed a hibát; mi van ha egy fájl mérete épp 887 bíte, és akkor a függvény 888-al tér vissza akkor is, ha minden flottul ment? Erre pointereket kell használni. Illetve ez a mértékű kód ismétlés nem fér bele.
+
+5. mainben compactfile->blokkok sosincs felszabadítva.
+
+6. A valid() függvény komikusan hosszú, 200 sor. Miért \n-ig keresed a string végét? Mit csinál egyáltalán, pl mi a szerepe az archivename változónak? 
+
+Ez így elég igénytelenre, és nem mellesleg helytelenre is sikeredet. Kérlek dolgozz még ezen, javítva kérem újra leadni.
