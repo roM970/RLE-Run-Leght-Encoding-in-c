@@ -31,6 +31,7 @@ int main (int argc, char **argv) { printf(argv[1]);
     if (save == 1) {
         printf("error: savearchive\n");
         free(filecontent);
+        free(compactfile->blokkok);
         free(compactfile);
         return 1;
     }
@@ -42,12 +43,14 @@ int main (int argc, char **argv) { printf(argv[1]);
     if (validity == 1) {
         printf("error during validity\n");
         free(filecontent);
+        free(compactfile->blokkok);
         free(compactfile);
         return 1;
     }
     else if (validity == 2) {
         printf("critical error: file got tempered with\n");
         free(filecontent);
+        free(compactfile->blokkok);
         free(compactfile);
         return 1;
     }
@@ -59,6 +62,7 @@ int main (int argc, char **argv) { printf(argv[1]);
     if (!uncompact) {
         printf("error: couldnt uncompact\n");
         free(filecontent);
+        free(compactfile->blokkok);
         free(compactfile);
         return 1;
     }
@@ -70,20 +74,37 @@ int main (int argc, char **argv) { printf(argv[1]);
         printf("original and compacted is not the same\n");
     }
     
-    int original =beolvas2(argv[1]);
-    
-    int compacted=beolvas2(archivefilename(argv[1]));
 
-    if (original == 888 || compacted == 888) {
-        printf("beware: maybe one of the var is not correct due to errors");
+    char *cf = beolvas(archivefilename(argv[1]));
+    if (!cf) {
+        printf("error: of is NULL");
+        free(filecontent);
+        free(compactfile->blokkok);
+        free(compactfile);
+        free(uncompact);
+        return 1;
     }
+    
+    int original = 0;
+    while (filecontent[original] != '\0') {
+        original++;
+    }
+    original++;
+    
+    int compacted = 0;
+    while (cf[compacted] != '\0') {
+        compacted++;
+    }
+    compacted++;
 
     double tomrata = ((double)compacted / (double)original) * 100;
     printf("compating rate: %lf \n", tomrata);
 
     free(filecontent);
+    free(compactfile->blokkok);
     free(compactfile);
     free(uncompact);
+    free(cf);
 
     return 0;
 }
