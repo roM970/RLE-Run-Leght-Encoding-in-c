@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdbool.h>
 #include "beolvas.h"
 #include "struct.h"
 
@@ -18,6 +19,7 @@ unsigned long long checksum (const TomoritettAdat* compactfile) {
 
 }
 
+//creates the <filename>.archive string
 char *archivefilename(const char* filename) {
     char *archive = ".archive";
     char *name = malloc(strlen(filename)+strlen(archive)+1);
@@ -31,6 +33,7 @@ char *archivefilename(const char* filename) {
 
     return name;
 }
+
 
 int savearchive(const TomoritettAdat *compactfile, const char* filename) {
     char *archivename = archivefilename(filename);
@@ -56,39 +59,25 @@ int savearchive(const TomoritettAdat *compactfile, const char* filename) {
     return 0;
 }
 
-int valid(const char* filename) {
-    char *archivename = archivefilename(filename);
-    if (!archivename) {
-        printf("no archivename\n");
-        return 1;
-    }
+//this function gets the header line from the inputed .archive file
+char *retrieveheader(char *validfile) {
     
-    char *validfile = beolvas(archivename);
-    if (!validfile) {
-        printf("couldnt open archive file to read(failed beolvas archivename)\n");
-        free(archivename);
-        return 1;
-    } 
-
     int size = 0;
     int capacity = 16;
     char *header = malloc(capacity);
     if (!header) {
         printf("error: header not alloc\n");
-        
-        free(validfile);
-        return 1;
+        return NULL;
     }
 
-    for (int i = 0; validfile[i] != '\n'; i++) { // for header
+    for (int i = 0; validfile[i] != '\n'; i++) { // 'HEADER: 38;CS:38331407\n'
         if (size + 1 >= capacity) {
             capacity *= 2;
             char *new = realloc(header, capacity);
             if (!new) {
                 printf("headersor failed\n");
                 free(header);
-                free(archivename);
-                return 1;
+                return NULL;
             }
             header = new;
         }
@@ -102,9 +91,7 @@ int valid(const char* filename) {
         if (!new) {
             printf("error: new not realloc\n");
             free(header);
-            free(archivename);
-            free(validfile);
-            return 1;
+            return NULL;
         }
         header = new;
     }
@@ -114,11 +101,16 @@ int valid(const char* filename) {
     if (!headerTrueSize) {
         printf("error: header new not realloc\n");
         free(header);
-        free(archivename);
-        free(validfile);
-        return 1;
+        return NULL;
     }
     header = headerTrueSize;
+
+    return headerTrueSize;
+
+}
+
+//this function gets the checksum number from the inputed header line
+unsigned long long readcsFromHeader (char *header) {
 
     int blokkok_szama=0;
     unsigned long long cs=0;
@@ -145,13 +137,17 @@ int valid(const char* filename) {
         }
     }
 
+    return cs;
+}
+
+//this function copies the data from the inputed .archive file
+//into a TomoritettAdat struct
+TomoritettAdat *compactvalidfile (char *validfile) {
+    
     TomoritettAdat *tempcomp = malloc(sizeof(TomoritettAdat));
     if (!tempcomp) {
         printf("error: tempcomp not alloc\n");
-        
-        free(validfile);
-        free(header);
-        return 1;        
+        return NULL;        
     }
 
     tempcomp->blokkok_szama=0;
@@ -176,23 +172,17 @@ int valid(const char* filename) {
                     tempcomp->blokkok = malloc(sizeof(RleBlokk));
                     if (!(tempcomp->blokkok)) {
                         printf("error: no malloc on tempcomp blokkok\n");
-                        
-                        free(validfile);
-                        free(header);
                         free(tempcomp);
-                        return 1;
+                        return NULL;
                     }
                 }
                 else {
                     RleBlokk *newblokkok = realloc(tempcomp->blokkok, sizeof(RleBlokk)*((tempcomp->blokkok_szama)+1));
                     if (!newblokkok) {
                         printf("eror: realloc new (temp) blokkok\n");
-                        
-                        free(validfile);
-                        free(header);
                         free(tempcomp->blokkok);
                         free(tempcomp);
-                        return 1;
+                        return NULL;
                     }
                     tempcomp->blokkok = newblokkok;
                 }
@@ -221,6 +211,36 @@ int valid(const char* filename) {
         }
     }
 
+    return tempcomp;
+    
+}
+
+//this function checks, if the .archive files checksum number and
+//the contained datas checksum number is the same 
+int valid(const char* filename) {
+        
+    char *validfile = beolvas(archivefilename(filename));
+    if (!validfile) {
+        printf("couldnt open archive file to read(failed beolvas archivename)\n");
+        return 1;
+    } 
+
+    char *header = retrieveheader(validfile);
+    if (!header) {
+        printf("error: retrieveheader failed");
+        free(validfile);
+        return 1;
+    }
+
+    unsigned long long cs = readcsFromHeader(header);
+    
+    TomoritettAdat *tempcomp = compactvalidfile(validfile);
+    if (!tempcomp) {
+        printf("error: creating tempcomp failed");
+        free(validfile);
+        free(header);
+        return 1;
+    }
     
     if (checksum(tempcomp) != cs) {
         printf("critical error: tempered file\n");
@@ -232,14 +252,6 @@ int valid(const char* filename) {
         return 2;
     }
 
-    /*
-    checksum.c:226:10: warning: ISO C forbids passing argument 1 of 'free' between function pointer and 'void *' [-Wpedantic]
-      226 |     free(archivefilename);
-          |          ^~~~~~~~~~~~~~~
-    C:/msys64/ucrt64/include/stdlib.h:453:27: note: expected 'void *' but argument is of type 'char * (*)(const char *)'
-      453 |   void __cdecl free(void *_Memory);
-          |                     ~~~~~~^~~~~~~
-    */
     free(validfile);
     free(header);
     free(tempcomp->blokkok);
