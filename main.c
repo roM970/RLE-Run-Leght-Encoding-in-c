@@ -7,7 +7,7 @@
 #include "checksum.h"
 #include "kitomorit.h"
 
-int main (int argc, char **argv) { printf(argv[1]);
+int main (int argc, char **argv) {
     if (argc != 2) {
         printf("Please provide filename!\n");
         return 1;

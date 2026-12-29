@@ -1,0 +1,88 @@
+Ez a txt arra solgál, hogy néhány jegyzetet írjak.
+
+-hivatkozva: 2., 2. és 3. pont:
+Eredetileg a múltkori beküldött formában nem jelentek meg ezek a Warningok,
+még a -Wall -Wextra -W -pedantic flag-ekkel.
+
+viszont elküldöm a mostani beküldött fájloknak a fordításait:
+
+gcc-vel fordítva:
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> gcc *.c -Wall -Wextra -W -pedantic      
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó>
+
+clang-al fordítva:
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> clang *.c                               
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó>
+
+a program működése:
+
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> .\a.exe .\example0.txt            
+successfully archived
+file is valid
+original and compacted is the same
+compating rate: 68.604651
+
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> .\a.exe .\example1.txt
+successfully archived
+file is valid
+original and compacted is the same
+compating rate: 546.820809
+
+(input.txt-ben az AAAAABBBCC string van)
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> .\a.exe .\input.txt   
+successfully archived
+file is valid
+original and compacted is the same
+compating rate: 318.181818
+
+(filenév nélkül)
+PS C:\Users\Felhasználó\Desktop\ELTE Programtervező Informatikus\Imperatív programozás\beadandó> .\a.exe
+Please provide filename!
+
+(clang.al fordítva is ugyanaz az output)
+
+A program mostani állapotában nekem semmi nem ír ki hibát, figyelmeztetést vagy 
+adatszivárogtatást.
+
+-hivatkozva 6. pont: (ha valamelyik sorszám nem egyezik meg, 
+                    akkor az azért van, mert a dokumentum után 
+                    még írtam a kódban kommenteket, sajnálom)
+(checksum.c line 73:)
+{
+    for (int i = 0; validfile[i] != '\n'; i++) { // 'HEADER: 38;CS:38331407\n'
+        if (size + 1 >= capacity) {
+            capacity *= 2;
+            char *new = realloc(header, capacity);
+            if (!new) {
+                printf("headersor failed\n");
+                free(header);
+                return NULL;
+            }
+            header = new;
+        }
+        header[size] = validfile[i];
+        size++;
+    }
+}
+itt azért nézem az első \n-ig, mert az első sorban van a header, amiben van a kívánt adat.
+
+(checksum.c line 164:)
+{
+    for (int i = 0; validfile[i] != '\0'; i++) {
+        if (validfile[i]=='\n') {
+            [...]
+        }
+    [...]
+    }
+}
+itt is ugyanaz az indok. Mivel az .archive fáljt úgy hoztam létre,
+hogy minden sort \n-el zárom, így tudom, 
+hogy ezzel a karakterrel vizsgálhatom a sortörést.
+
+példa itt:
+(checksum.c line 51:)
+fprintf(f, "HEADER: %d;CS:%llu\n", [...]);
+
+(checksum.c line 54:)
+fprintf(f, "%d;%d\n", [...]);
+
